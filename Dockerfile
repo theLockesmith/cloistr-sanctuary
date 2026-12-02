@@ -28,23 +28,27 @@ COPY --from=builder /app/dist /usr/share/nginx/html
 # in /etc/nginx/templates/ before starting nginx
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 
-# Production values as defaults: an unmodified deployment behaves identically
-# to before this change. Staging overrides these at container start.
-ENV CLOISTR_RELAY_URL=wss://relay.cloistr.xyz \
-    CLOISTR_SIGNER_URL=https://signer.cloistr.xyz \
-    CLOISTR_BLOSSOM_URL=https://files.cloistr.xyz \
-    CLOISTR_DISCOVERY_URL=https://discover.cloistr.xyz \
-    CLOISTR_APP_URL=https://cloistr.xyz \
-    CLOISTR_ENVIRONMENT=production \
-    CLOISTR_SVC_SPACE=https://space.cloistr.xyz \
-    CLOISTR_SVC_TASKS=https://tasks.cloistr.xyz \
-    CLOISTR_SVC_PAGES=https://pages.cloistr.xyz \
-    CLOISTR_SVC_STASH=https://stash.cloistr.xyz \
-    CLOISTR_SVC_EMAIL=https://email.cloistr.xyz \
-    CLOISTR_SVC_VAULT=https://vault.cloistr.xyz \
-    CLOISTR_SVC_ME=https://me.cloistr.xyz \
-    CLOISTR_SVC_RELAY=https://relay.cloistr.xyz \
-    CLOISTR_SVC_DISCOVER=https://discover.cloistr.xyz \
+# Runtime addresses, written into /config.js at container start. Deliberately
+# EMPTY: every deployment must set them (cloistr-config does for production).
+# A default here once meant a staging deployment that missed one silently sent
+# people to production. They are declared, not omitted, because the base image
+# only substitutes variables that exist; an undeclared one would be served as
+# the literal text ${CLOISTR_...}.
+ENV CLOISTR_RELAY_URL= \
+    CLOISTR_SIGNER_URL= \
+    CLOISTR_BLOSSOM_URL= \
+    CLOISTR_DISCOVERY_URL= \
+    CLOISTR_APP_URL= \
+    CLOISTR_ENVIRONMENT= \
+    CLOISTR_SVC_SPACE= \
+    CLOISTR_SVC_TASKS= \
+    CLOISTR_SVC_PAGES= \
+    CLOISTR_SVC_STASH= \
+    CLOISTR_SVC_EMAIL= \
+    CLOISTR_SVC_VAULT= \
+    CLOISTR_SVC_ME= \
+    CLOISTR_SVC_RELAY= \
+    CLOISTR_SVC_DISCOVER= \
     NGINX_ENVSUBST_FILTER=^CLOISTR_
 
 EXPOSE 8080

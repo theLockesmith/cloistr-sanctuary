@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNostrAuth } from '@cloistr/auth'
 import { SharedAuthProvider, Header, Footer, ToastProvider, ThemeProvider, useSharedSession, useToast, Spinner } from '@cloistr/ui/components'
 import '@cloistr/ui/styles'
-import { getServiceConfig } from '@cloistr/collab-common/config'
+import { getRuntimeConfig } from '@cloistr/collab-common/config'
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Service catalog
@@ -16,26 +16,19 @@ interface Service {
   icon: string
 }
 
-const PRODUCTION_URLS: Record<string, string> = {
-  space:      'https://space.cloistr.xyz',
-  tasks:      'https://tasks.cloistr.xyz',
-  pages:      'https://pages.cloistr.xyz',
-  stash:      'https://stash.cloistr.xyz',
-  email:      'https://email.cloistr.xyz',
-  vault:      'https://vault.cloistr.xyz',
-  me:         'https://me.cloistr.xyz',
-  relay:      'https://relay.cloistr.xyz',
-  discover:   'https://discover.cloistr.xyz',
-}
+// Every address comes from the container's /config.js. There is deliberately no
+// fallback: a deployment that forgets one must show it as missing, never send
+// people to production from a staging page.
+const runtime = getRuntimeConfig()
+const services: Record<string, string> = runtime.services ?? {}
+const relayAddress = runtime.relayUrl ?? ''
 
-// The relay speaks websocket only; its https address has no web page.
-const PRODUCTION_RELAY = 'wss://relay.cloistr.xyz'
-
-const config = getServiceConfig()
-const relayAddress = config.relayUrl || PRODUCTION_RELAY
+const missing = new Set<string>()
 
 function svcUrl(id: string): string {
-  return config.services[id] || PRODUCTION_URLS[id]
+  const url = services[id] ?? ''
+  if (!url) missing.add(id)
+  return url
 }
 
 const FEATURED: Service = {
@@ -63,6 +56,27 @@ const LANDING_SERVICES: Service[] = [
   { id: 'relay',      name: 'Relay',      description: 'Your personal Nostr relay with inbox/outbox support. Control who can reach you.',                      url: svcUrl('relay'),      icon: '📡' },
   { id: 'discover',   name: 'Discovery',  description: 'Find the right relays for you. Compare speed, uptime, and policies across hundreds of relays.',         url: svcUrl('discover'),   icon: '🔍' },
 ]
+
+if (!relayAddress) missing.add('relayUrl')
+if (missing.size) {
+  // A warning, not an error: the shared CI smoke test runs the image with no
+  // config and fails on console errors. The page itself shows what is missing.
+  console.warn(`[sanctuary] /config.js has no address for: ${[...missing].join(', ')}. Those links are shown as not configured.`)
+}
+
+const NOT_CONFIGURED = 'Not configured on this server'
+
+// A link to another Cloistr service, or a plainly unlinked block saying so
+// when this deployment has no address for it.
+function ServiceLink({ href, className, children }: { href: string; className: string; children: React.ReactNode }) {
+  if (href) return <a href={href} className={className}>{children}</a>
+  return (
+    <div className={`${className} is-unconfigured`} aria-disabled="true">
+      {children}
+      <span className="unconfigured-note">{NOT_CONFIGURED}</span>
+    </div>
+  )
+}
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -96,12 +110,16 @@ function RelayCard({ service }: { service: Service }) {
       <span className="service-icon">{service.icon}</span>
       <h3 className="service-name">{service.name}</h3>
       <p className="service-description">{service.description}</p>
-      <div className="relay-address">
-        <code>{relayAddress}</code>
-        <button type="button" className="relay-copy" aria-label="Copy relay address" onClick={copy}>
-          {copied ? 'Copied' : 'Copy'}
-        </button>
-      </div>
+      {relayAddress ? (
+        <div className="relay-address">
+          <code>{relayAddress}</code>
+          <button type="button" className="relay-copy" aria-label="Copy relay address" onClick={copy}>
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+      ) : (
+        <span className="unconfigured-note">{NOT_CONFIGURED}</span>
+      )}
     </div>
   )
 }
@@ -123,33 +141,33 @@ function Dashboard({ pubkey }: { pubkey: string }) {
               Signed in as <code>{shortPubkey(pubkey)}</code>
             </p>
           </div>
-          <a href={svcUrl('me')} className="dashboard-profile-link">
+          <ServiceLink href={svcUrl('me')} className="dashboard-profile-link">
             View profile
-          </a>
+          </ServiceLink>
         </section>
 
         <section className="dashboard-featured">
-          <a href={FEATURED.url} className="featured-card">
+          <ServiceLink href={FEATURED.url} className="featured-card">
             <span className="featured-icon">{FEATURED.icon}</span>
             <div className="featured-content">
               <h2 className="featured-name">{FEATURED.name}</h2>
               <p className="featured-description">{FEATURED.description}</p>
             </div>
             <span className="featured-arrow">{'→'}</span>
-          </a>
+          </ServiceLink>
         </section>
 
         <section className="dashboard-apps">
           <h2 className="dashboard-section-title">Your workspace</h2>
           <div className="app-grid">
             {WORKSPACE_SERVICES.map((svc) => (
-              <a key={svc.id} href={svc.url} className="app-card">
+              <ServiceLink key={svc.id} href={svc.url} className="app-card">
                 <span className="app-icon">{svc.icon}</span>
                 <div className="app-info">
                   <span className="app-name">{svc.name}</span>
                   <span className="app-description">{svc.description}</span>
                 </div>
-              </a>
+              </ServiceLink>
             ))}
           </div>
         </section>
@@ -184,11 +202,11 @@ function MarketingPage() {
             {LANDING_SERVICES.map((service) => service.id === 'relay' ? (
               <RelayCard key={service.id} service={service} />
             ) : (
-              <a key={service.id} href={service.url} className="service-card">
+              <ServiceLink key={service.id} href={service.url} className="service-card">
                 <span className="service-icon">{service.icon}</span>
                 <h3 className="service-name">{service.name}</h3>
                 <p className="service-description">{service.description}</p>
-              </a>
+              </ServiceLink>
             ))}
           </div>
         </section>
@@ -198,9 +216,9 @@ function MarketingPage() {
           <p className="cta-subtitle">
             Get your @cloistr.xyz address and join thousands who own their digital identity.
           </p>
-          <a href={`${svcUrl('me')}/register`} className="cta-button">
+          <ServiceLink href={svcUrl('me') && `${svcUrl('me')}/register`} className="cta-button">
             Claim Your @cloistr.xyz Address
-          </a>
+          </ServiceLink>
         </section>
 
         <section className="features">

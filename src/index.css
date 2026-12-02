@@ -455,3 +455,21 @@ a:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* A service this deployment has no address for: shown, but not a link. */
+.is-unconfigured {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.is-unconfigured:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.unconfigured-note {
+  display: block;
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--cloistr-text-secondary, var(--cloistr-text));
+}
