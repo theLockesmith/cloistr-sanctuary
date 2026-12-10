@@ -214,7 +214,7 @@ function MarketingPage() {
         <section className="cta-section">
           <h2 className="cta-title">Ready to Take Control?</h2>
           <p className="cta-subtitle">
-            Get your @cloistr.xyz address and join thousands who own their digital identity.
+            Get your @cloistr.xyz address and take your identity with you across Nostr.
           </p>
           <ServiceLink href={svcUrl('me') && `${svcUrl('me')}/register`} className="cta-button">
             Claim Your @cloistr.xyz Address
@@ -224,11 +224,11 @@ function MarketingPage() {
         <section className="features">
           <div className="feature">
             <h3>Zero-Knowledge</h3>
-            <p>End-to-end encryption. We can't read your data even if we wanted to.</p>
+            <p>Stash files and Vault passwords are encrypted on your device before upload.</p>
           </div>
           <div className="feature">
             <h3>Portable</h3>
-            <p>Export everything anytime. Host it yourself if you prefer.</p>
+            <p>Your identity is a Nostr key you can use in other apps. Host Cloistr yourself if you prefer.</p>
           </div>
           <div className="feature">
             <h3>Open Source</h3>
